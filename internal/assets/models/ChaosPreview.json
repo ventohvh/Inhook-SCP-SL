@@ -1,0 +1,16 @@
+{
+  "source": "installed resources.assets",
+  "root_gameobject": 19101,
+  "lod": 1,
+  "renderers": 13,
+  "vertices": 12711,
+  "triangles": 15485,
+  "frames": 32,
+  "duration": 4.0,
+  "animation": "authored procedural skinned idle; render interpolation",
+  "texture_material_ids": [
+    81,
+    82,
+    83
+  ]
+}

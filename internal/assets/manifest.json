@@ -1,0 +1,96 @@
+{
+  "source_sha256": "682ce73b371349f87da6fd9365f8550e240dcdb97951e80445e70286275ad96e",
+  "source_size": 55578624,
+  "base": "0x412A0000",
+  "fonts": [
+    {
+      "offset": 16544376,
+      "va": "0x42267278",
+      "size": 106444,
+      "packed_size": 58567,
+      "compression": "stb",
+      "name": "MuseoSansCyrl-300",
+      "file": "MuseoSansCyrl-300.ttf",
+      "glyphs": 600,
+      "sha256": "9cf33e0daa53ce735137dafb006f1161c173cec381c57afe89ae99ae39bab345"
+    },
+    {
+      "offset": 16602948,
+      "va": "0x42275744",
+      "size": 22228,
+      "packed_size": 9885,
+      "compression": "stb",
+      "name": "Newest Pixel",
+      "file": "Newest-Pixel.ttf",
+      "glyphs": 314,
+      "sha256": "a0146059153dac5da08256624aff52bcfa493cdf4ab07644f143acd1c3395ff2"
+    },
+    {
+      "offset": 16612840,
+      "va": "0x42277de8",
+      "size": 106712,
+      "packed_size": 59750,
+      "compression": "stb",
+      "name": "MuseoSansCyrl-700",
+      "file": "MuseoSansCyrl-700.ttf",
+      "glyphs": 600,
+      "sha256": "45e237d1a587c7ca8e445eabbcf8afb0fc53f149b9d5f5ad8a2d9294e1a384dd"
+    },
+    {
+      "offset": 16672596,
+      "va": "0x42286754",
+      "size": 104640,
+      "packed_size": 57479,
+      "compression": "stb",
+      "name": "MuseoSansCyrl-900",
+      "file": "MuseoSansCyrl-900.ttf",
+      "glyphs": 600,
+      "sha256": "27166b042481e643b773ce5b5034ae044a411c2dd598180d6fa478859b2bfa49"
+    },
+    {
+      "offset": 16730076,
+      "va": "0x422947dc",
+      "size": 106620,
+      "packed_size": 58820,
+      "compression": "stb",
+      "name": "MuseoSansCyrl-500",
+      "file": "MuseoSansCyrl-500.ttf",
+      "glyphs": 600,
+      "sha256": "1d5a600b788e00dc9a494d22cc2f4f5b6a6bcde4e3812202699ab737ef2e85b1"
+    },
+    {
+      "offset": 16788904,
+      "va": "0x422a2da8",
+      "size": 171656,
+      "packed_size": 120708,
+      "compression": "stb",
+      "name": "Roboto Medium",
+      "file": "Roboto-Medium.ttf",
+      "glyphs": 896,
+      "sha256": "e35252aa3dc2e84e9d7211586fee9aede2a426d3230c8b131881d985f16ff836"
+    },
+    {
+      "offset": 16909624,
+      "va": "0x422c0538",
+      "size": 519548,
+      "packed_size": 422436,
+      "compression": "stb",
+      "name": "Font Awesome 6 Brands Regular",
+      "file": "brands.ttf",
+      "glyphs": 1808,
+      "sha256": "fb4ba3069fd26a056cd63f8a568b9ea0c453ebe068deed8f084c1290a561035d"
+    },
+    {
+      "offset": 17332060,
+      "va": "0x4232775c",
+      "size": 2627808,
+      "packed_size": 1583405,
+      "compression": "stb",
+      "name": "Font Awesome 6 Pro Regular",
+      "file": "icons.ttf",
+      "glyphs": 5137,
+      "sha256": "633708906988587740a34bfdcf79836067d6b1ee291b12a6ecbc35349136c6ef"
+    }
+  ],
+  "images": []
+}

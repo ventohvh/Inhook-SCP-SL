@@ -1,0 +1,479 @@
+[
+  {
+    "item": 12,
+    "texture": "IconRadio",
+    "path_id": 1701,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 13,
+    "texture": "IconCom15",
+    "path_id": 1297,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 14,
+    "texture": "MedkitIcon",
+    "path_id": 1322,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 15,
+    "texture": "FlashlightIcon",
+    "path_id": 1345,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 16,
+    "texture": "MicroHidIcon",
+    "path_id": 1244,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 17,
+    "texture": "SCP500Icon",
+    "path_id": 1417,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 18,
+    "texture": "SCP207Icon",
+    "path_id": 1386,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 19,
+    "texture": "Icon12ga",
+    "path_id": 1071,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 20,
+    "texture": "E11SRIcon",
+    "path_id": 1014,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 21,
+    "texture": "IconCrossvec",
+    "path_id": 1834,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 22,
+    "texture": "Icon556x45",
+    "path_id": 907,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 23,
+    "texture": "Fsp9Icon",
+    "path_id": 832,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 24,
+    "texture": "IconLogicer",
+    "path_id": 1627,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 25,
+    "texture": "HegIcon",
+    "path_id": 1064,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 26,
+    "texture": "FlashbangIcon",
+    "path_id": 1003,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 27,
+    "texture": "Icon44cal",
+    "path_id": 1609,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 28,
+    "texture": "Icon762x39",
+    "path_id": 1807,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 29,
+    "texture": "Icon9x19mm",
+    "path_id": 1495,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 30,
+    "texture": "IconCom18",
+    "path_id": 1325,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 31,
+    "texture": "Scp018Icon",
+    "path_id": 948,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 32,
+    "texture": "SCP268Icon",
+    "path_id": 1421,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 33,
+    "texture": "AdrenalineIcon",
+    "path_id": 1646,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 34,
+    "texture": "PainkillersIcon",
+    "path_id": 1566,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 35,
+    "texture": "CoinIcon",
+    "path_id": 706,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 36,
+    "texture": "light armor",
+    "path_id": 1245,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 37,
+    "texture": "combat armor",
+    "path_id": 1341,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 38,
+    "texture": "heavy armor",
+    "path_id": 1286,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 39,
+    "texture": "IconRevolver",
+    "path_id": 1203,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 40,
+    "texture": "IconAK",
+    "path_id": 1140,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 41,
+    "texture": "ShotgunIcon",
+    "path_id": 884,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 42,
+    "texture": "Scp330Icon",
+    "path_id": 1709,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 43,
+    "texture": "Scp2176Icon",
+    "path_id": 1507,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 44,
+    "texture": "SCP244aIcon",
+    "path_id": 1667,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 45,
+    "texture": "SCP244bIcon",
+    "path_id": 1032,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 46,
+    "texture": "SCP1853Icon",
+    "path_id": 1223,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 47,
+    "texture": "IconParticleDisruptor",
+    "path_id": 753,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 48,
+    "texture": "IconCom45",
+    "path_id": 1496,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 49,
+    "texture": "SCP1576Icon",
+    "path_id": 709,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 50,
+    "texture": "JailbirdIcon",
+    "path_id": 1046,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 51,
+    "texture": "SCP207Icon 1",
+    "path_id": 922,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 52,
+    "texture": "FRMG0Icon",
+    "path_id": 1638,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 53,
+    "texture": "A7Icon",
+    "path_id": 1447,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 54,
+    "texture": "LanternIcon",
+    "path_id": 1747,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 55,
+    "texture": "Scp1344Icon",
+    "path_id": 1591,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 56,
+    "texture": "Snowball",
+    "path_id": 1289,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 57,
+    "texture": "CoalIcon",
+    "path_id": 1077,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 58,
+    "texture": "CoalIcon",
+    "path_id": 1077,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 59,
+    "texture": "TapeIcon",
+    "path_id": 1470,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 61,
+    "texture": "SAPIcon",
+    "path_id": 995,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 62,
+    "texture": "IconSCP127",
+    "path_id": 602,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 67,
+    "texture": "Marshmallow Icon",
+    "path_id": 1246,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 68,
+    "texture": "1509Icon",
+    "path_id": 1516,
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "item": 69,
+    "texture": "SCP021JIcon",
+    "path_id": 1664,
+    "size": [
+      256,
+      256
+    ]
+  }
+]

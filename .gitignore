@@ -1,0 +1,36 @@
+# Local tools, archives and raw game data
+/.analysis-tools/
+/.local-archive/
+/il2cpp-dump/
+/internal/diagnostics/
+# Build output and compiler caches
+**/build*/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/compile_commands.json
+**/cmake_install.cmake
+**/.cache/
+**/.vs/
+**/.vscode/
+*.o
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.dll
+*.exe
+# Session data and credentials
+*.log
+*.dmp
+*.dump
+*.pid
+*.tmp
+.env
+.env.*
+*.pem
+*.key
+Thumbs.db
+Desktop.ini
+__pycache__/
+*.pyc
