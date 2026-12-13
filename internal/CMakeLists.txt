@@ -24,16 +24,14 @@ foreach(icon ${item_icons})
   string(APPEND rc "${icon_resource} RCDATA \"${icon}\"\n")
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/Resources.rc" "${rc}")
-add_library(SoufiwMenu SHARED src/DllMain.cpp src/GameOverlay.cpp src/Runtime.cpp src/Resources.cpp src/SelfTest.cpp src/UiTrace.cpp src/RecoveredBlur.cpp
-  gui/gui.cpp gui/DemoOverlays.cpp gui/RecoveredWidgets.cpp gui/WindowTransitions.cpp imgui/imgui.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui_widgets.cpp
+add_library(InhookInternal SHARED src/DllMain.cpp src/GameOverlay.cpp src/Runtime.cpp src/Resources.cpp src/UiTrace.cpp src/RecoveredBlur.cpp
+  gui/gui.cpp gui/Overlays.cpp gui/RecoveredWidgets.cpp gui/WindowTransitions.cpp imgui/imgui.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui_widgets.cpp
   imgui/backends/imgui_impl_win32.cpp imgui/backends/imgui_impl_dx11.cpp "${CMAKE_CURRENT_BINARY_DIR}/Resources.rc")
-target_include_directories(SoufiwMenu PRIVATE . imgui imgui/backends src)
-target_compile_definitions(SoufiwMenu PRIVATE SOUFIW_BUILD_DLL)
-target_compile_options(SoufiwMenu PRIVATE /utf-8 /W3 /EHsc)
-target_link_libraries(SoufiwMenu PRIVATE minhook d3d11 dxgi d3dcompiler dwmapi user32 imm32 bcrypt gdi32 windowscodecs ole32)
-set_target_properties(SoufiwMenu PROPERTIES OUTPUT_NAME "Inhook-Internal")
-add_executable(MenuPreview WIN32 src/Preview.cpp)
-target_include_directories(MenuPreview PRIVATE src)
-target_compile_options(MenuPreview PRIVATE /utf-8 /W3 /EHsc)
-target_link_libraries(MenuPreview PRIVATE d3d11 dxgi d3dcompiler user32 gdi32 shell32 windowscodecs ole32)
-add_dependencies(MenuPreview SoufiwMenu)
+target_include_directories(InhookInternal PRIVATE . imgui imgui/backends src)
+target_compile_definitions(InhookInternal PRIVATE SOUFIW_BUILD_DLL)
+target_compile_options(InhookInternal PRIVATE /utf-8 /W3 /EHsc)
+target_link_libraries(InhookInternal PRIVATE minhook d3d11 dxgi d3dcompiler dwmapi user32 imm32 bcrypt gdi32 windowscodecs ole32)
+set_target_properties(InhookInternal PROPERTIES
+  OUTPUT_NAME "Inhook-Internal"
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../dist"
+  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/../dist")

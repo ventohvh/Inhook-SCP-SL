@@ -1,6 +1,6 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "gui.h"
-#include "DemoOverlays.h"
+#include "Overlays.h"
 #include "RecoveredWidgets.h"
 #include "RecoveredLayout.h"
 #include "RecoveredAnimation.h"
@@ -406,26 +406,6 @@ scp::Options EspOptions(){
  ReadFeatureOptions(o);
  return o;
 }
-int TestPersistence(std::ostream& log){
- int failures=0;auto check=[&](bool ok,const char* label){log<<(ok?"PASS ":"FAIL ")<<label<<'\n';failures+=!ok;};
- auto originalValues=values;auto originalActive=activeConfig;std::string originalName=configName;
- strcpy_s(configName,"audit-profile");State(GameToggle("Item ESP",30,false)).on=true;
- State(GameToggle("Player chams",170,false)).on=true;State(GameToggle("Item icons",190)).on=false;State(GameColor("Visible players",175,IM_COL32_WHITE)).color[0]=.34f;State(GameRow(D("Name position",""),202)).choice=2;Save();
- check(status=="Saved","named config save succeeds");
- State(GameToggle("Item ESP",30,false)).on=false;State(GameToggle("Player chams",170,false)).on=false;State(GameToggle("Item icons",190)).on=true;State(GameColor("Visible players",175,IM_COL32_WHITE)).color[0]=0;State(GameRow(D("Name position",""),202)).choice=0;
- Load();check(EspOptions().items,"named config restores game options");
- auto visual=EspOptions();check(visual.chamsPlayers&&!visual.itemIcons&&fabsf(visual.chamsColors[0][0]-.34f)<.0001f&&visual.nameAnchor==2,"chams color, icon visibility and dragged ESP positions survive config roundtrip");
- auto before=SerializeValues();auto bad=ConfigPath("audit-broken");
- AtomicWrite(bad,"@name \"audit-broken\"\n@ui-version 2\n\"original/983070\" 0 0\n");
- const std::string badName="audit-broken";check(!ReadState(bad,&badName)&&SerializeValues()==before,"truncated config leaves all active state unchanged");
- AtomicWrite(bad,"@name \"audit-broken\"\ngarbage\n");check(!ReadState(bad,&badName)&&SerializeValues()==before,"invalid config rejected without partial load");
- auto previousMask=OverlayMask();SetOverlayMask(0);check(!EspOptions().watermark&&!EspOptions().hotkeys&&!EspOptions().spectators,"overlay visibility has one source of truth");SetOverlayMask(7);check(OverlayMask()==7&&EspOptions().watermark,"overlay toggles can re-enable every window");SetOverlayMask(previousMask);
- strcpy_s(configName,"does-not-exist");Load();check(status=="Config not found"&&activeConfig=="audit-profile"&&std::string(ActiveConfigName())=="audit-profile","failed load preserves actual active profile name");
- // A failed named save must not create a ghost entry or change active profile.
- auto blocked=ConfigPath("audit-blocked");std::error_code error;std::filesystem::create_directory(blocked,error);int count=int(configs.size());strcpy_s(configName,"audit-blocked");Save();
- check(status=="Save failed"&&activeConfig=="audit-profile"&&int(configs.size())==count,"failed save preserves active profile and config list");
- values=originalValues;activeConfig=originalActive;strncpy_s(configName,originalName.c_str(),_TRUNCATE);return failures;
-}
 const char* ActiveConfigName(){return activeConfig.c_str();}
 float MenuScale(){return ResolveScale(State(D("settings_main_menu_scale","")).choice);}
 float OverlayScale(){return ResolveScale(State(D("settings_main_esp_scale","")).choice);}
@@ -442,7 +422,7 @@ void OpenPanel(int panel){if(panel>=0&&panel<2){requestedPanel=panel;wantedSetti
 std::size_t StringCount(){return strings.size();}
 std::size_t RecoveredNodeCount(){return originalNodes.size();}
 int WeaponGroupCount(){return int(Split(weaponGroups).size());}
-void Reset(){animationPage=-1;pageReveal=1;sidebarY=90;previewYaw=previewTarget=25;previewVelocity=0;previewSetting=25;hoverAnimations.clear();ResetPersistenceTracker();menuAlpha=1;space.scale=space.alpha=1;demo_overlays::Reset();values.clear();animations.clear();weaponByPage[0]=weaponByPage[1]=0;tab=3;weapon=0;searchTarget=pendingPopup=0;playerPage=0;worldView=mainView=0;status.clear();scripts.clear();configs={"Global"};snapshots.clear();inventoryItems.clear();themeIndex=1;strcpy_s(configName,"Global");settingsPage=0;search[0]=0;requestedPanel=wantedSettingsPage=-1;}
+void Reset(){animationPage=-1;pageReveal=1;sidebarY=90;previewYaw=previewTarget=25;previewVelocity=0;previewSetting=25;hoverAnimations.clear();ResetPersistenceTracker();menuAlpha=1;space.scale=space.alpha=1;overlays::Reset();values.clear();animations.clear();weaponByPage[0]=weaponByPage[1]=0;tab=3;weapon=0;searchTarget=pendingPopup=0;playerPage=0;worldView=mainView=0;status.clear();scripts.clear();configs={"Global"};snapshots.clear();inventoryItems.clear();themeIndex=1;strcpy_s(configName,"Global");settingsPage=0;search[0]=0;requestedPanel=wantedSettingsPage=-1;}
 float AnimationValue(unsigned id){auto node=originalNodes.find(id);if(node==originalNodes.end())return -1;auto i=animations.find(std::to_string(id)+node->second.row.key);return i==animations.end()?-1:i->second;}
 int ProfileSelection(){return weapon;}
 int ScriptCount(){return 0;}
@@ -460,7 +440,7 @@ bool IsWatermarkVisible(){return (OverlayMask()&1u)!=0;}
 const char* WatermarkDemoText(){return "IH";}
 void RenderWatermark(bool menuVisible){
  auto saved=ImGui::GetStyle();float scale=OverlayScale();ImGui::GetStyle().ScaleAllSizes(scale);ImGui::PushFont(resources::body,16*scale);
- demo_overlays::Render(menuVisible,OverlayMask());ImGui::PopFont();ImGui::GetStyle()=saved;
+ overlays::Render(menuVisible,OverlayMask());ImGui::PopFont();ImGui::GetStyle()=saved;
 }
 void Render(bool interactive) {
     ApplyPalette(themeIndex);

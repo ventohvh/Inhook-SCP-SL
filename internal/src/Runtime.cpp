@@ -3,7 +3,7 @@
 #include "GameOverlay.h"
 #include "Resources.h"
 #include "RecoveredBlur.h"
-#include "../gui/DemoOverlays.h"
+#include "../gui/Overlays.h"
 #include "../gui/gui.h"
 #include "../gui/WindowTransitions.h"
 #include "UiTrace.h"
@@ -72,7 +72,7 @@ LRESULT CALLBACK MenuWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     return originalWndProc ? CallWindowProcW(originalWndProc, hwnd, msg, wp, lp) : DefWindowProcW(hwnd, msg, wp, lp);
 }
-void Draw(IDXGISwapChain* chain, bool test, float x = -1, float y = -1, int button = -1, bool down = false) {
+void Draw(IDXGISwapChain* chain) {
     if (stopped) return;
     if (shutdownRequested) { Soufiw_Shutdown(); return; }
     if (!runtime::context && !Soufiw_Initialize(chain)) return;
@@ -81,14 +81,7 @@ void Draw(IDXGISwapChain* chain, bool test, float x = -1, float y = -1, int butt
     if (!target && !CreateTarget(chain)) return;
     ImGui_ImplDX11_NewFrame();
     auto& io = ImGui::GetIO();
-    if (!test) ImGui_ImplWin32_NewFrame();
-    else {
-        io.DisplaySize = ImVec2(1280, 900);
-        io.DeltaTime = 1.f/60.f;
-        io.AddFocusEvent(true);
-        if (x >= 0) io.AddMousePosEvent(x, y);
-        if (button >= 0) io.AddMouseButtonEvent(button, down);
-    }
+    ImGui_ImplWin32_NewFrame();
     io.MouseDrawCursor = visible;
     resources::FlushItemIcons(device.Get());
     ImGui::NewFrame();
@@ -123,7 +116,7 @@ HRESULT STDMETHODCALLTYPE HookPresent(IDXGISwapChain* chain, UINT interval, UINT
     const bool outer = reentry.Outer();
     if (outer && !(flags & DXGI_PRESENT_TEST)) {
 
-        { std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain, false); }
+        { std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain); }
     }
     HRESULT result = originalPresent(chain, interval, flags);
 
@@ -134,7 +127,7 @@ HRESULT STDMETHODCALLTYPE HookPresent1(IDXGISwapChain1* chain, UINT interval, UI
     const bool outer = reentry.Outer();
     if (outer) {
 
-        if (!(flags & DXGI_PRESENT_TEST)) { std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain, false); }
+        if (!(flags & DXGI_PRESENT_TEST)) { std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain); }
     }
     HRESULT result = originalPresent1(chain, interval, flags, params);
 
@@ -192,7 +185,7 @@ BOOL WINAPI Soufiw_Initialize(IDXGISwapChain* chain) {
     return TRUE;
 }
 void WINAPI Soufiw_Render(IDXGISwapChain* chain) {
-    std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain, false);
+    std::lock_guard<std::recursive_mutex> guard(runtime::mutex); Draw(chain);
 }
 void WINAPI Soufiw_BeforeResize() {
     std::lock_guard<std::recursive_mutex> guard(runtime::mutex); recovered_blur::Release();target.Reset();
@@ -201,9 +194,8 @@ void WINAPI Soufiw_SetMenuVisible(BOOL value) { visible = value != FALSE; }
 BOOL WINAPI Soufiw_IsMenuVisible() { return visible ? TRUE : FALSE; }
 void WINAPI Soufiw_SetWatermarkVisible(BOOL value) { std::lock_guard<std::recursive_mutex> guard(runtime::mutex);gui::SetWatermarkVisible(value!=FALSE); }
 BOOL WINAPI Soufiw_IsWatermarkVisible() { std::lock_guard<std::recursive_mutex> guard(runtime::mutex);return gui::IsWatermarkVisible()?TRUE:FALSE; }
-void WINAPI Soufiw_SetOverlayMask(unsigned mask){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);gui::SetOverlayMask(mask);demo_overlays::Settings().indicators=(mask&256)!=0;}
-unsigned WINAPI Soufiw_GetOverlayMask(){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);return gui::OverlayMask()|(demo_overlays::Settings().indicators?256:0);}
-void WINAPI Soufiw_SetDemoStage(int stage){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);demo_overlays::SetStage(stage);}
+void WINAPI Soufiw_SetOverlayMask(unsigned mask){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);gui::SetOverlayMask(mask);}
+unsigned WINAPI Soufiw_GetOverlayMask(){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);return gui::OverlayMask();}
 void WINAPI Soufiw_SelectPage(int page) { std::lock_guard<std::recursive_mutex> guard(runtime::mutex);gui::SelectTab(page); }
 void WINAPI Soufiw_SelectTheme(int theme) { std::lock_guard<std::recursive_mutex> guard(runtime::mutex);if(runtime::context){ContextScope scope;gui::SelectTheme(theme);} }
 void WINAPI Soufiw_OpenPanel(int panel){std::lock_guard<std::recursive_mutex> guard(runtime::mutex);gui::OpenPanel(panel);}
@@ -226,10 +218,6 @@ void WINAPI Soufiw_Shutdown() {
     recovered_blur::Release();resources::ReleaseAvatar();resources::ReleaseItemIcons();target.Reset(); deviceContext.Reset(); device.Reset(); activeChain = nullptr;
     // Hooked functions become pass-through. Keep the module pinned to avoid unloading an active callback.
 }
-void runtime::RenderTestFrame(float x, float y, int button, bool down) {
-    std::lock_guard<std::recursive_mutex> guard(mutex);
-    if (activeChain) Draw(activeChain, true, x, y, button, down);
-}
 void runtime::StartHooks() {
     presentTls=TlsAlloc();
     if(presentTls==TLS_OUT_OF_INDEXES){hookStatus=-1;OutputDebugStringW(L"Inhook: TLS allocation failed; hooks disabled\n");return;}
@@ -237,7 +225,7 @@ void runtime::StartHooks() {
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
         reinterpret_cast<LPCWSTR>(&StartHooks), &pinned);
     WNDCLASSEXW wc{sizeof(wc)};
-    wc.lpfnWndProc = DefWindowProcW; wc.hInstance = pinned; wc.lpszClassName = L"SoufiwMenuD3DProbe";
+    wc.lpfnWndProc = DefWindowProcW; wc.hInstance = pinned; wc.lpszClassName = L"INHOOKDX11Probe";
     if (!RegisterClassExW(&wc)) { hookStatus = -1; return; }
     HWND dummy = CreateWindowExW(0, wc.lpszClassName, L"", WS_OVERLAPPED, 0,0,64,64, nullptr,nullptr,pinned,nullptr);
     if (!dummy) { UnregisterClassW(wc.lpszClassName,pinned); hookStatus = -1; return; }

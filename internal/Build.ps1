@@ -7,9 +7,10 @@ if($cmakeCommand){$cmakePath=$cmakeCommand.Source}else{
     $cmakePath=@(& $vswhere -latest -products '*' -find 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe')[0]
     if(!$cmakePath){throw 'CMake was not found in Visual Studio.'}
 }
-$buildPath=Join-Path $PSScriptRoot 'build-x64'
+$buildPath=Join-Path (Split-Path $PSScriptRoot) '.build/msvc'
 & $cmakePath -S $PSScriptRoot -B $buildPath -G 'Visual Studio 17 2022' -A x64
 if($LASTEXITCODE){throw 'CMake configuration failed.'}
 & $cmakePath --build $buildPath --config Release --parallel 4
 if($LASTEXITCODE){throw 'CMake build failed.'}
-Write-Output "Built: $buildPath/Release/Inhook-Internal.dll"
+$dll = Join-Path (Split-Path $PSScriptRoot) 'dist/Inhook-Internal.dll'
+Write-Output "Built: $dll"

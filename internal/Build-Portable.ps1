@@ -1,4 +1,4 @@
-param([string]$ToolchainBin = $env:LLVM_MINGW_BIN)
+param([string]$ToolchainBin = $env:LLVM_MINGW_BIN, [switch]$Clean)
 $ErrorActionPreference = 'Stop'
 if (!$ToolchainBin) {
     $localTools = Join-Path (Split-Path $PSScriptRoot) '.analysis-tools/cpp'
@@ -15,17 +15,29 @@ $windres = Join-Path $ToolchainBin 'llvm-windres.exe'
 foreach ($tool in @($cc, $cxx, $windres)) {
     if (!(Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Missing compiler tool: $tool" }
 }
-$out = Join-Path $PSScriptRoot 'build-portable'
-New-Item -ItemType Directory -Path $out -Force | Out-Null
+$projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$build = Join-Path $projectRoot '.build/portable'
+$out = Join-Path $projectRoot 'dist'
+if ($Clean) {
+    foreach ($directory in @($build, $out)) {
+        $absolute = [IO.Path]::GetFullPath($directory)
+        if (!$absolute.StartsWith($projectRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Cleanup path is outside the project.' }
+        if (Test-Path -LiteralPath $absolute) {
+            if ((Get-Item -LiteralPath $absolute).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Cleanup target must not be a junction or symlink.' }
+            Remove-Item -LiteralPath $absolute -Recurse -Force
+        }
+    }
+}
+New-Item -ItemType Directory -Path $build, $out -Force | Out-Null
 function Invoke-Tool([string]$Executable, [string[]]$Arguments) {
     & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $Executable (exit $LASTEXITCODE)" }
 }
-$common = @('-O2', '-g', '-fms-extensions', '-DUNICODE', '-D_UNICODE', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX', '-D_WIN32_WINNT=0x0A00')
+$common = @('-O2', '-fms-extensions', '-DUNICODE', '-D_UNICODE', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX', '-D_WIN32_WINNT=0x0A00')
 $includes = @('.', 'imgui', 'imgui/backends', 'src', 'hooks/minhook/include') | ForEach-Object { '-I' + (Join-Path $PSScriptRoot $_) }
 $sources = @(
-    'src/DllMain.cpp', 'src/Runtime.cpp', 'src/GameOverlay.cpp', 'src/Resources.cpp', 'src/SelfTest.cpp', 'src/UiTrace.cpp', 'src/RecoveredBlur.cpp',
-    'gui/gui.cpp', 'gui/DemoOverlays.cpp', 'gui/RecoveredWidgets.cpp', 'gui/WindowTransitions.cpp',
+    'src/DllMain.cpp', 'src/Runtime.cpp', 'src/GameOverlay.cpp', 'src/Resources.cpp', 'src/UiTrace.cpp', 'src/RecoveredBlur.cpp',
+    'gui/gui.cpp', 'gui/Overlays.cpp', 'gui/RecoveredWidgets.cpp', 'gui/WindowTransitions.cpp',
     'imgui/imgui.cpp', 'imgui/imgui_draw.cpp', 'imgui/imgui_tables.cpp', 'imgui/imgui_widgets.cpp',
     'imgui/backends/imgui_impl_win32.cpp', 'imgui/backends/imgui_impl_dx11.cpp',
     'hooks/minhook/src/buffer.c', 'hooks/minhook/src/hook.c', 'hooks/minhook/src/trampoline.c', 'hooks/minhook/src/hde/hde64.c'
@@ -40,15 +52,15 @@ for ($i = 0; $i -lt $assets.Count; ++$i) {
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets/item-icons') -Filter 'item_*.png' | Sort-Object Name | ForEach-Object {
     $rcLines += ('{0} RCDATA "{1}"' -f (2000 + [int]($_.BaseName.Substring(5))), $_.FullName.Replace('\', '/'))
 }
-$rc = Join-Path $out 'Resources.rc'
+$rc = Join-Path $build 'Resources.rc'
 $rcLines | Set-Content -LiteralPath $rc -Encoding UTF8
-$resource = Join-Path $out 'Resources.o'
+$resource = Join-Path $build 'Resources.o'
 Invoke-Tool $windres @('-i', $rc, '-o', $resource)
 $latestHeader = (Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -File | Where-Object { $_.Extension -in '.h', '.inc' -and $_.FullName -notlike '*\build-*\*' } | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
 $objects = @()
 foreach ($source in $sources) {
     $sourcePath = Join-Path $PSScriptRoot $source
-    $object = Join-Path $out ($source.Replace('/', '_') + '.o')
+    $object = Join-Path $build ($source.Replace('/', '_') + '.o')
     $rebuild = !(Test-Path -LiteralPath $object)
     if (!$rebuild) {
         $objectTime = (Get-Item -LiteralPath $object).LastWriteTimeUtc
@@ -64,8 +76,5 @@ foreach ($source in $sources) {
 }
 $libraries = @('-ld3d11', '-ldxgi', '-ld3dcompiler', '-ldwmapi', '-luser32', '-limm32', '-lbcrypt', '-lgdi32', '-lwindowscodecs', '-lole32')
 $dll = Join-Path $out 'Inhook-Internal.dll'
-Invoke-Tool $cxx (@('-shared', '-static') + $objects + @($resource) + $libraries + @('-o', $dll))
-$previewObject = Join-Path $out 'Preview.o'
-Invoke-Tool $cxx ($common + @('-std=c++17') + $includes + @('-c', (Join-Path $PSScriptRoot 'src/Preview.cpp'), '-o', $previewObject))
-Invoke-Tool $cxx (@('-static', '-municode', '-mwindows', $previewObject, '-ld3d11', '-ldxgi', '-ld3dcompiler', '-luser32', '-lgdi32', '-lshell32', '-lwindowscodecs', '-lole32', '-o', (Join-Path $out 'MenuPreview.exe')))
+Invoke-Tool $cxx (@('-shared', '-static', '-s') + $objects + @($resource) + $libraries + @('-o', $dll))
 Write-Output "Built: $dll"

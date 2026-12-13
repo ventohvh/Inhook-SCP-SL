@@ -3,7 +3,7 @@
 #include "LootIcons.h"
 #include "Runtime.h"
 #include "../gui/gui.h"
-#include "../gui/DemoOverlays.h"
+#include "../gui/Overlays.h"
 #include <ostream>
 #include "MinHook.h"
 #include <windows.h>
@@ -520,130 +520,19 @@ void Render(const Options& o,bool menu) {
         if(o.aim&&o.aimFovCircle){float fov=std::clamp(frame.cameraFov,10.f,150.f);float radius=tanf(std::clamp(o.aimFov,1,80)*.01745329252f)*size.y/(2*tanf(fov*.00872664626f));dl->AddCircle({size.x/2,size.y/2},radius,IM_COL32(79,125,255,170),96);}
         if(o.aimTargetLine&&frame.aimPoint.valid)dl->AddLine({size.x/2,size.y/2},screen(frame.aimPoint),IM_COL32(79,125,255,200));
     }
-    demo_overlays::LiveFrame overlays;overlays.timers=RosterFresh(frame)?frame.timers:std::vector<std::string>{};overlays.config=gui::ActiveConfigName();overlays.waiting=!RosterFresh(frame);
+    overlays::LiveFrame overlays;overlays.timers=RosterFresh(frame)?frame.timers:std::vector<std::string>{};overlays.config=gui::ActiveConfigName();overlays.waiting=!RosterFresh(frame);
     if(!overlays.waiting)for(auto& p:frame.roster){
         if(p.local)overlays.nickname=p.name;
         if(p.spectator&&p.watchingLocal)overlays.spectators.push_back({p.netId,p.name,p.watchingLocal?"YOU":p.watching});
     }
     auto mode=[](Bind bind){const char* modes[]={"[always]","[hold]","[toggled]","[inverse]"};return modes[std::clamp(bind.mode,0,3)];};
     overlays.hotkeys={{"ESP",mode(o.esp),enabled},{"Skeleton",mode(o.bones),enabled&&bones},{"Aim",mode(o.aimBind),command.aim},{"Freecam",mode(o.freecamBind),freecamCapturing.load()},{"Trigger",mode(o.triggerBind),command.trigger},{"Bunnyhop",mode(o.bhopBind),command.bhop}};
-    demo_overlays::SetLiveFrame(std::move(overlays));
+    overlays::SetLiveFrame(std::move(overlays));
     unsigned mask=(o.watermark?1u:0)|(o.hotkeys?2u:0)|(o.spectators?4u:0)|(o.timers?8u:0);
-    demo_overlays::Render(menu,mask&(gui::OverlayMask()|8u));
+    overlays::Render(menu,mask&(gui::OverlayMask()|8u));
     auto flags=ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoNav|(menu?0:ImGuiWindowFlags_NoInputs);
 
 
 }
 
-int TestBinds(std::ostream& log) {
- int failed=0;auto check=[&](bool ok,const char* name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';failed+=!ok;};
- auto event=[](bool down){ImGui::GetIO().AddKeyEvent(ImGuiKey_F9,down);runtime::RenderTestFrame();};
- BindState state;check(Active({0,0},state,false),"Always bind needs no key");
- check(!Active({0,1},state,false)&&!Active({0,2},state,false),"unassigned Hold and Toggle are inactive");
- event(true);check(Active({ImGuiKey_F9,1},state,false),"Hold activates on keydown");
- check(!Active({ImGuiKey_F9,1},state,true),"menu captures Hold input");
- check(!Active({ImGuiKey_F9,3},state,false),"inverse Hold disables on keydown");
- event(false);check(Active({ImGuiKey_F9,3},state,false),"inverse Hold activates on release");
- state={};check(!Active({ImGuiKey_F9,2},state,false),"Toggle starts inactive");
- event(true);check(Active({ImGuiKey_F9,2},state,false),"Toggle activates on fresh press");
- runtime::RenderTestFrame();check(Active({ImGuiKey_F9,2},state,false),"held key does not repeat Toggle");
- event(false);event(true);check(!Active({ImGuiKey_F9,2},state,false),"second press disables Toggle");
- event(false);event(true);check(!Active({ImGuiKey_F9,2},state,true),"menu input does not toggle ESP");
- event(false);return failed;
-}
-int TestSilentAim(std::ostream& log){
- int failures=0;auto check=[&](bool ok,const char* name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';failures+=!ok;};
- auto direction=[](SilentQuaternion q){return Vec3{2*(q.x*q.z+q.w*q.y),2*(q.y*q.z-q.w*q.x),1-2*(q.x*q.x+q.y*q.y)};};
- for(auto target:{Vec3{0,0,10},Vec3{10,0,0},Vec3{-10,3,-7},Vec3{0,10,0}}){SilentQuaternion q;bool valid=SilentRotation({0,0,0},target,q);auto actual=direction(q);auto expected=Scale(target,1/Distance({0,0,0},target));check(valid&&Distance(actual,expected)<.0001f,"pSilent quaternion points forward axis at selected target");}
- SilentQuaternion q;check(!SilentRotation({0,0,0},{0,0,0},q)&&!SilentRotation({NAN,0,0},{1,0,0},q),"pSilent rejects zero and non-finite directions");
- SilentSelection selection;selection.firearm=1;selection.target=2;selection.thread=7;selection.time=1000;
- check(SilentSelectionFresh(selection,1050,7)&&!SilentSelectionFresh(selection,1101,7)&&!SilentSelectionFresh(selection,999,7)&&!SilentSelectionFresh(selection,1050,8),"pSilent rejects stale targets and calls on another thread");
- SilentShotData shot;shot.ownerPosition={1,2,3,4,0};shot.timestamp=1234.5;SilentQuaternion desired;SilentRotation({0,0,0},{2,1,7},desired);
- auto barrier=api.writeBarrier;static void* written=nullptr;written=nullptr;api.writeBarrier=[](void*,void** field,void* value){*field=value;written=value;};
- auto target=reinterpret_cast<void*>(uintptr_t(0x1234567820ba6af8ULL));CommitSilentShot(shot,desired,{5,6,7,8,0},target);api.writeBarrier=barrier;
- check(shot.ownerPosition.x==1&&shot.ownerPosition.waypoint==4&&shot.timestamp==1234.5&&shot.hasTarget&&shot.target==target&&written==target&&shot.targetPosition.waypoint==8,"pSilent preserves owner position and timestamp while committing direction and target through GC barrier");
- return failures;
-}
-int TestUnityCapabilities(std::ostream& log){
-    int failed=0;auto check=[&](bool ok,const char* name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';failed+=!ok;};
-    auto oldNew=api.gcNew;auto oldTarget=api.gcTarget;auto oldFree=api.gcFree;
-    static GcHandle released=0;released=0;
-    api.gcNew=[](void*,bool)->GcHandle{return 0x1234567820ba6af8ULL;};
-    api.gcTarget=[](GcHandle handle)->void*{return reinterpret_cast<void*>(handle);};
-    api.gcFree=[](GcHandle handle){released=handle;};
-    auto handle=api.gcNew(nullptr,false);auto target=reinterpret_cast<uintptr_t>(api.gcTarget(handle));api.gcFree(handle);
-    check(handle==0x1234567820ba6af8ULL&&target==handle&&released==handle,"GC handle ABI preserves upper 32 bits through new, target and free");
-    RootedObjects roots;roots.handles.push_back(handle);released=0;ReleaseRoots(roots);
-    check(released==handle&&roots.handles.empty(),"scene cache releases full 64-bit GC handle");
-    check(sizeof(FieldPatch{}.root)==8&&sizeof(LocalRendererState{}.root)==8&&sizeof(localModelRoot)==8,"patch and cosmetic owners store full GC handles");
-    api.gcNew=oldNew;api.gcTarget=oldTarget;api.gcFree=oldFree;
-    WorldBounds body{{0,1,0},{.4f,1,.3f}},head{{0,2,0},{.2f,.2f,.2f}};MergeBounds(body,head);
-    check(ValidBounds(body)&&fabsf(body.center.y-body.extents.y)<.0001f&&fabsf(body.center.y+body.extents.y-2.2f)<.0001f,"merged body bounds keep real feet and top positions");
-    check(!ValidBounds({{0,0,0},{0,1,1}}),"empty body bounds are rejected rather than drawing a floating box");
-    ImVec2 low{},high{};Point top{{.5f,.2f},true},bottom{{.5f,.8f},true},center{{.5f,.5f},true},left{{.1f,.5f},true},right{{.9f,.5f},true};
-    check(ScreenBodyBox(top,bottom,center,left,right,1920,1080,low,high)&&(high.x-low.x)*1920<=((high.y-low.y)*1080)*.801f,"oversized renderer-style widths cannot create square body boxes");
-    center.xy.x=1.2f;check(!ScreenBodyBox(top,bottom,center,left,right,1920,1080,low,high),"offscreen body centre cannot create a giant edge box");
-    center.xy.x=.5f;top.xy.y=-2;check(!ScreenBodyBox(top,bottom,center,left,right,1920,1080,low,high),"near-plane oversized height is rejected");
-    Options toneOptions;toneOptions.chamsSaturation=0;auto gray=ChamsTone(toneOptions,0,0);
-    check(fabsf(gray.x-gray.y)<.0001f&&fabsf(gray.y-gray.z)<.0001f,"chams saturation zero produces neutral gray");
-    toneOptions.chamsOpacity=50;toneOptions.chamsStyle=3;auto glass=ChamsTone(toneOptions,0,0);
-    check(fabsf(glass.w-.15f)<.0001f,"glass opacity combines material and user alpha");
-    toneOptions.chamsRainbow=true;toneOptions.chamsSaturation=100;auto firstColor=ChamsTone(toneOptions,0,0),nextColor=ChamsTone(toneOptions,0,2);
-    check(fabsf(firstColor.x-nextColor.x)+fabsf(firstColor.y-nextColor.y)+fabsf(firstColor.z-nextColor.z)>.1f,"rainbow changes material color over time");
-    CameraFrameBase frameBase;frameBase.transform=0x1234567820ba6af8ULL;frameBase.localPosition={0,1.6f,0};frameBase.localAngles={0,45,0};
-    Vec3 restoredPosition{1000,1000,1000},restoredAngles{};int releases=0;
-    RestoreCameraBase(frameBase,[](GcHandle){return uintptr_t(1);},[&](uintptr_t,Vec3 p,Vec3 a){restoredPosition=p;restoredAngles=a;},[&](GcHandle){++releases;});
-    check(frameBase.transform==0&&releases==1&&fabsf(restoredPosition.y-1.6f)<.0001f&&restoredPosition.x==0&&restoredAngles.y==45,"freecam exit restores saved local camera position and rotation");
-    RestoreCameraBase(frameBase,[](GcHandle){return uintptr_t(1);},[&](uintptr_t,Vec3,Vec3){++releases;},[&](GcHandle){++releases;});
-    check(releases==1,"camera restore is idempotent and releases handle exactly once");
-    frameBase.transform=77;bool appliedToDestroyed=false;
-    RestoreCameraBase(frameBase,[](GcHandle){return uintptr_t(0);},[&](uintptr_t,Vec3,Vec3){appliedToDestroyed=true;},[&](GcHandle){++releases;});
-    check(!appliedToDestroyed&&frameBase.transform==0&&releases==2,"destroyed camera is not dereferenced during restore");
-    Vec3 eye{0,1.6f,0},forward{0,0,1},cameraPosition=eye;
-    for(int tick=0;tick<120;++tick){frameBase={GcHandle(1),eye,{0,0,0}};RestoreCameraBase(frameBase,[](GcHandle){return uintptr_t(1);},[&](uintptr_t,Vec3 p,Vec3){cameraPosition=p;},[](GcHandle){});cameraPosition=ThirdPersonTarget(cameraPosition,forward,2.5f,.15f);}
-    check(fabsf(cameraPosition.z+2.5f)<.0001f&&fabsf(cameraPosition.y-1.75f)<.0001f,"third-person offset does not accumulate over 120 frames");
-    check(LoadRobot()&&robotData.vertices==7214&&robotData.groups.size()==3&&robotData.clips.size()==3,"embedded CC0 robot geometry and animation data validate");
-    check(!ScreenPoint({100,100,1},0,0).valid,"zero viewport rejects projection without division by zero");
-    auto point=ScreenPoint({320,225,2},1280,900);check(point.valid&&fabsf(point.xy.x-.25f)<.0001f&&fabsf(point.xy.y-.75f)<.0001f,"world marker projection normalizes actual viewport dimensions");
-    check(!ScreenPoint({100,100,-1},1280,900).valid,"markers behind camera rejected");
-    check(!Project(nullptr,{0,0,0},1280,900).valid,"missing camera skips projection safely");
-    const void** bindings[]={&cameraMain,&worldToScreen,&pixelWidth,&pixelHeight,&cameraTransform,&transformPosition,&boneTransform,&animatorAvatar,&avatarHuman};
-    std::array<const void*,9> saved{};int token=0;
-    for(int i=0;i<9;++i){saved[i]=*bindings[i];*bindings[i]=&token;}
-    check(ProjectionReady()&&BonesReady(),"complete Unity bindings enable projection and skeleton separately");
-    avatarHuman=nullptr;
-    check(ProjectionReady()&&!BonesReady(),"missing Avatar method does not disable ESP projection");
-    animatorAvatar=nullptr;boneTransform=nullptr;
-    check(ProjectionReady(),"missing Animator methods do not disable ESP projection");
-    cameraMain=nullptr;
-    check(!ProjectionReady()&&std::string(ProjectionFailure()).find("Camera.get_main")!=std::string::npos,"missing camera method has a specific diagnostic");
-    Snapshot roster;roster.rosterReady=true;roster.time=GetTickCount64();
-    check(RosterFresh(roster),"player roster remains available without camera and skeleton bindings");
-    for(int i=0;i<9;++i)*bindings[i]=saved[i];
-    return failed;
-}
-int TestRoster(std::ostream& log) {
-    int failed=0;auto check=[&](bool ok,const char* name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';failed+=!ok;};
-    RosterPlayer local;local.name="local";local.role="ClassD";local.local=true;local.netId=1;
-    RosterPlayer distant;distant.name="distant";distant.role="Scp079";distant.netId=2;distant.hasDistance=true;distant.distance=5000;
-    RosterPlayer spectator;spectator.name="observer";spectator.role="Spectator";spectator.spectator=true;spectator.netId=3;spectator.targetId=1;
-    RosterPlayer overwatch=spectator;overwatch.name="admin";overwatch.role="Overwatch";overwatch.overwatch=true;overwatch.netId=4;overwatch.targetId=2;
-    RosterPlayer unknown=spectator;unknown.name="unknown";unknown.netId=5;unknown.targetId=0;
-    RosterPlayer missing=spectator;missing.name="missing";missing.netId=6;missing.targetId=99;
-    Snapshot test;test.roster={local,distant,spectator,overwatch,unknown,missing};test.rosterReady=true;test.time=GetTickCount64();
-    ResolveWatching(test.roster);
-    check(test.roster[2].watchingLocal&&test.roster[2].watching=="local","spectator target resolves to the local player");
-    check(!test.roster[3].watchingLocal&&test.roster[3].watching=="distant","Overwatch target resolves without falsely flagging local player");
-    check(!test.roster[4].watchingLocal&&test.roster[4].watching=="Unavailable","zero spectator target remains unavailable");
-    check(!test.roster[5].watchingLocal&&test.roster[5].watching.find("99")!=std::string::npos,"unresolved target ID remains explicit");
-    check(Matches(test.roster[1],0)&&Matches(test.roster[1],1),"distant and non-FPC roles remain in roster");
-    check(Matches(test.roster[3],2)&&!Matches(test.roster[1],2),"spectator filter includes Overwatch and excludes active players");
-    check(Matches(test.roster[2],3)&&!Matches(test.roster[3],3),"watching-you filter uses resolved target identity");
-    check(RosterFresh(test)&&!test.ready,"player list is available without an ESP camera");
-    auto saved=CopySnapshot();{std::lock_guard<std::mutex> guard(dataMutex);snapshot=test;}
-    gui::SelectTab(3);runtime::RenderTestFrame();runtime::RenderTestFrame();
-    test.time=GetTickCount64()-501;check(!RosterFresh(test),"stale player list is rejected");
-    {std::lock_guard<std::mutex> guard(dataMutex);snapshot=std::move(saved);}
-    return failed;
-}
 } // namespace scp

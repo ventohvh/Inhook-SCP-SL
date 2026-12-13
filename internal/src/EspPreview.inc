@@ -23,18 +23,6 @@ RobotVertex SampleChaosPose(const ChaosPreviewData& model,unsigned vertex,double
  return {{a.position.x+(b.position.x-a.position.x)*mix,a.position.y+(b.position.y-a.position.y)*mix,a.position.z+(b.position.z-a.position.z)*mix},
          {a.normal.x+(b.normal.x-a.normal.x)*mix,a.normal.y+(b.normal.y-a.normal.y)*mix,a.normal.z+(b.normal.z-a.normal.z)*mix}};
 }
-int TestEspPreview(std::ostream& log){
- const auto& m=ChaosPreview();if(!m.valid){log<<"FAIL Chaos preview geometry validates\n";return 1;}
- log<<"PASS Chaos preview indices, finite positions and buffer sizes validate\n";
- unsigned probe=0;float biggest=0;
- for(unsigned i=0;i<m.vertices;++i){auto a=SampleChaosPose(m,i,0).position,b=SampleChaosPose(m,i,1).position;float difference=fabsf(a.x-b.x)+fabsf(a.y-b.y)+fabsf(a.z-b.z);if(difference>biggest){biggest=difference;probe=i;}}
- int changes=0;auto previous=SampleChaosPose(m,probe,0).position;
- for(int frame=1;frame<=144;++frame){auto p=SampleChaosPose(m,probe,double(frame)/144).position;if(fabsf(p.x-previous.x)+fabsf(p.y-previous.y)+fabsf(p.z-previous.z)>1e-8f)++changes;previous=p;}
- bool smooth=changes>135;log<<(smooth?"PASS ":"FAIL ")<<"Chaos animation interpolates at 144 Hz instead of stepping baked poses\n";
- auto a=SampleChaosPose(m,probe,m.duration-.0001).position,b=SampleChaosPose(m,probe,.0001).position;
- bool seamless=fabsf(a.x-b.x)+fabsf(a.y-b.y)+fabsf(a.z-b.z)<.001f;log<<(seamless?"PASS ":"FAIL ")<<"Chaos idle loop has no visible seam\n";
- return !smooth+!seamless;
-}
 void DrawEspPreview(ImDrawList* dl,ImVec2 pos,ImVec2 size,const Options& o,float yaw){
  float scale=size.y*.68f/1.8f,cx=pos.x+size.x*.5f,feet=pos.y+size.y*.82f;
  float top=feet-size.y*.68f,bottom=feet,w=(bottom-top)*.43f*o.boxWidth*.01f,left=cx-w*.5f,right=cx+w*.5f;

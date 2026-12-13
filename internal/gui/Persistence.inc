@@ -22,11 +22,11 @@ std::string SerializeValues(bool preferences=false){
  out<<"@theme "<<themeIndex<<'\n';
  if(!preferences){
   out<<"@active "<<std::quoted(activeConfig)<<'\n';
-  auto& o=demo_overlays::Settings();out<<"@overlays ";for(bool b:o.items)out<<b<<' ';
+  auto& o=overlays::Settings();out<<"@overlays ";for(bool b:o.items)out<<b<<' ';
   out<<o.build<<' '<<o.twelveHour<<' '<<o.watermarkTransparent<<' '<<o.anchor<<' '<<o.hotkeyStyle<<' '
      <<o.rightAligned<<' '<<o.dynamicHeader<<' '<<o.hotkeysTransparent<<' '<<o.showEnemies<<' '<<o.showTeammates<<' '
      <<o.spectatorsTransparent<<' '<<o.indicators<<' '<<o.automatic<<'\n';
-  auto layout=demo_overlays::GetLayout();out<<"@layout "<<layout.hotkeys.x<<' '<<layout.hotkeys.y<<' '<<layout.spectators.x<<' '<<layout.spectators.y<<' '<<layout.watermark.x<<' '<<layout.watermark.y<<' '<<layout.positioned<<'\n';
+  auto layout=overlays::GetLayout();out<<"@layout "<<layout.hotkeys.x<<' '<<layout.hotkeys.y<<' '<<layout.spectators.x<<' '<<layout.spectators.y<<' '<<layout.watermark.x<<' '<<layout.watermark.y<<' '<<layout.positioned<<'\n';
  }
  for(const auto& [key,v]:values){
   if(preferences&&key.find("settings/")!=0)continue;
@@ -47,7 +47,7 @@ bool ReadState(const std::filesystem::path& path,const std::string* expectedName
  std::error_code error;auto size=std::filesystem::file_size(path,error);if(error||size>2*1024*1024)return false;
  std::ifstream file(path,std::ios::binary);if(!file)return false;
  auto loaded=path.filename()==L"preferences.cfg"?values:std::map<std::string,Value>{};
- auto options=demo_overlays::Settings();auto layout=demo_overlays::GetLayout();
+ auto options=overlays::Settings();auto layout=overlays::GetLayout();
  int theme=themeIndex,version=0,count=0;std::string active=activeConfig,line;
  if(expectedName){std::string marker,name;if(!std::getline(file,line))return false;std::istringstream row(line);if(!(row>>marker>>std::quoted(name))||marker!="@name"||name!=*expectedName)return false;}
  while(std::getline(file,line)){
@@ -72,7 +72,7 @@ bool ReadState(const std::filesystem::path& path,const std::string* expectedName
  }
  if(file.bad()||version!=2)return false;
  values=std::move(loaded);themeIndex=theme;activeConfig=expectedName?*expectedName:active;
- demo_overlays::Settings()=options;demo_overlays::SetLayout(layout);return true;
+ overlays::Settings()=options;overlays::SetLayout(layout);return true;
 }
 bool AutoSaveEnabled(){return State(T("settings_main_auto_save",true)).on;}
 void ResetPersistenceTracker(){trackedDirectory.clear();observedState.clear();savedState.clear();observedPreferences.clear();saveQuietTime=0;persistenceReady=false;activeConfig="Global";}

@@ -1,93 +1,74 @@
-# INHOOK — SCP: Secret Laboratory
+# INHOOK — Internal DLL
 
-Исходники внутреннего C++-модуля для Windows x64 / DirectX 11 и отдельного просмотрщика меню. В репозитории нет Python-оверлея, скриптов анализа, компилятора, дампов памяти и готовых DLL/EXE. Python для сборки не нужен.
+Внутреннее меню SCP: Secret Laboratory для Windows x64 / DirectX 11.
+Меню рисуется через DX11 игры и получает ввод из её окна. Сборка выпускает один файл: **`dist/Inhook-Internal.dll`**.
 
-## Сборка
+## Сборка LLVM-MinGW
 
-Сначала скачай проект через Git или **Code → Download ZIP**:
+Нужны Windows x64, PowerShell и распакованный [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases).
+Проверенная версия — `20261202`, вариант `ucrt-x86_64`. Python не требуется.
 
 ```powershell
 git clone https://github.com/ventohvh/Inhook-SCP-SL.git
 cd Inhook-SCP-SL
+powershell -NoProfile -ExecutionPolicy Bypass -File .\internal\Build-Portable.ps1 -Clean -ToolchainBin "C:\Tools\llvm-mingw\bin"
 ```
 
-### Вариант 1: LLVM-MinGW
+Замени путь к компилятору на свой. В папке `bin` должны быть `x86_64-w64-mingw32-clang.exe`, `x86_64-w64-mingw32-clang++.exe` и `llvm-windres.exe`.
+Вместо аргумента можно задать переменную окружения `LLVM_MINGW_BIN`.
 
-Нужны Windows x64, PowerShell и распакованный [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases). Использованная при проверке версия — `20261202`, архив `ucrt-x86_64`. Компилятор в репозиторий не включён.
+`-Clean` очищает предыдущий переносимый кэш и выходную папку перед сборкой. Для повторной сборки с использованием кэша опусти этот параметр.
 
-Из корня проекта выполни, заменив путь на свой:
+## Сборка Visual Studio 2022
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\internal\Build-Portable.ps1 -ToolchainBin "C:\Tools\llvm-mingw\bin"
-```
-
-В указанной папке должны находиться `x86_64-w64-mingw32-clang.exe`, `x86_64-w64-mingw32-clang++.exe` и `llvm-windres.exe`. Вместо аргумента можно задать переменную окружения `LLVM_MINGW_BIN`.
-
-Результат:
-
-```text
-internal/build-portable/Inhook-Internal.dll
-internal/build-portable/MenuPreview.exe
-```
-
-Повторная сборка использует готовые объектные файлы. После изменения заголовков и `.inc` они пересобираются. Шрифты, иконки и модели автоматически встраиваются в DLL из `internal/assets/`.
-
-### Вариант 2: Visual Studio 2022
-
-Установи Visual Studio 2022 или Build Tools с компонентами **Desktop development with C++**, Windows SDK и CMake 3.24 или новее. Затем:
+Установи Visual Studio 2022 или Build Tools с **Desktop development with C++**, Windows SDK и CMake 3.24 или новее:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\internal\Build.ps1
 ```
 
-Результат находится в `internal/build-x64/Release/`: `Inhook-Internal.dll` и `MenuPreview.exe`. Поддерживается только x64. В текущей редакции проверен путь LLVM-MinGW; путь Visual Studio требует соответствующей установленной среды.
+Оба варианта кладут готовую DLL в `dist/`. Объектные файлы и кэш остаются отдельно в `.build/portable/` или `.build/msvc/`.
+Вариант LLVM-MinGW проверен локальной сборкой; для Visual Studio нужна соответствующая установленная среда.
 
-## Что запускать
+## Запуск и управление
 
-`MenuPreview.exe` открывает меню в отдельном DX11-окне, без игры. Рядом с ним должна лежать DLL из той же сборки. Здесь можно проверить вкладки, конфиги, бинды и ESP-превью Chaos. Реальных игроков и предметов в просмотрщике нет.
+После загрузки DLL модуль устанавливает DX11-перехваты и создаёт меню на swap chain игры. Отдельное окно приложения или EXE-просмотрщик не создаётся. Загрузчик DLL в репозиторий не входит.
 
-`Inhook-Internal.dll` — сам внутренний модуль, а не самостоятельное приложение. В репозитории нет инжектора. Интерфейс ручной интеграции описан в [`internal/src/Api.h`](internal/src/Api.h); префикс экспортов `Soufiw_` сохранён для совместимости с просмотрщиком.
+Шрифты, иконки и модели встроены в DLL: папку `assets/` рядом с готовым файлом размещать не нужно. Она требуется только для пересборки.
 
-## Настройки и управление
+- **Insert / Delete** — открыть или закрыть меню.
+- **End** — остановить оверлей и вернуть ввод; DLL остаётся в процессе до завершения игры.
+- **Pause** — panic key по умолчанию.
+- Остальные бинды меняются в меню; игровые действия требуют включения соответствующих переключателей.
+- Конфиги сохраняются в `%LOCALAPPDATA%\InhookInternal\`.
+- Модель Chaos в ESP-превью вращается при удержании ПКМ и движении мыши.
 
-| Клавиша по умолчанию | Действие |
+## Разделы меню
+
+| Раздел | Содержимое |
 | --- | --- |
-| Insert / Delete | Открыть или закрыть меню |
-| End | Остановить внутренний оверлей; DLL остаётся в процессе |
-| Pause | Panic key |
-| ПКМ | Удержание Aim при включённой функции |
-| F5 / F6 | Бинды Third person / Freecam |
-| Space | Бинд Bunnyhop |
+| Players | ESP, скелеты, роли, HP при наличии данных, список игроков и спектаторов, чамсы и ESP-превью |
+| World | Предметы и изображения, фильтры, навигация, свет и визуальные эффекты |
+| Aim / Weapon | pSilent, FOV, выбор кости, проверки целей, triggerbot и управление отдачей |
+| Main | Bunnyhop, freecam, third person, локальная модель и noclip с проверкой игровых разрешений |
+| Configs | Именованные профили и сохранение настроек |
 
-Игровые действия требуют включения соответствующего переключателя. Клавиши и режимы меняются в **Players → Keybinds** и соответствующих разделах. Для вращения модели в ESP-превью удерживай ПКМ и двигай мышь.
+## Исходники
 
-Конфиги сохраняются в `%LOCALAPPDATA%\InhookInternal\`. Именованные профили находятся во вкладке **Configs**, общие параметры — в окне настроек. Файлы текущего пользователя не входят в репозиторий.
+| Путь | Назначение |
+| --- | --- |
+| `internal/src/` | DLL, DX11 runtime, игровые данные и функции |
+| `internal/gui/` | Меню, виджеты, анимации, бинды и конфиги |
+| `internal/assets/` | Встраиваемые ресурсы |
+| `internal/imgui/` | Dear ImGui и DX11/Win32 backends |
+| `internal/hooks/minhook/` | MinHook |
+| `internal/Build-Portable.ps1` | Сборка LLVM-MinGW |
+| `internal/Build.ps1`, `internal/CMakeLists.txt` | Сборка Visual Studio / CMake |
+| `docs/ARCHITECTURE.md` | Карта компонентов и потоков |
 
-## Что находится в проекте
+Отдельный EXE-просмотрщик, его исходники, тестовые экспорты и имитация ввода удалены. В выходной папке находится только DLL; кэш, логи и локальные архивы в Git не входят.
 
-- **Players:** боксы, скелеты, ник, роль, дистанция, HP при наличии данных, список игроков и спектаторов, цвета, чамсы и ESP-превью модели Chaos.
-- **World:** предметы и их изображения, фильтры, навигационные метки, настройки света и визуальных эффектов.
-- **Aim / Weapon:** pSilent, FOV, выбор кости, дистанция, проверка видимости и противников, triggerbot и управление отдачей.
-- **Main:** bunnyhop, freecam, third person, локальная модель и noclip, который зависит от разрешений игры.
-- **Интерфейс:** темы, масштаб, бинды, конфиги, watermark IH и плавные переходы.
-
-Это перечень реализованных компонентов, а не подтверждение работы каждого из них на любом сервере. pSilent изменяет данные выстрела; серверная регистрация попаданий отдельно не подтверждена. В превью используется игровая модель Chaos и отдельная процедурная idle-анимация с интерполяцией, а не оригинальный игровой animation clip.
-
-## Проверки
-
-Из корня проекта после переносимой сборки:
-
-```powershell
-.\internal\build-portable\MenuPreview.exe --self-test .\internal\build-portable\self-test.log
-.\internal\build-portable\MenuPreview.exe --hook-test .\internal\build-portable\hook-test.log
-.\internal\build-portable\MenuPreview.exe --capture .\internal\build-portable\menu.png --page 3
-```
-
-Для Visual Studio замени `build-portable` на `build-x64\Release`. Проверяй код завершения программы и строки `FAIL` / `FAILED` в отчёте. Самопроверки изолируют свои конфиги от пользовательских.
-
-Проверки охватывают интерфейс, сохранение настроек, бинды, DX11-состояние, resize, обработку ввода, математику направлений и данные превью. Они не проверяют серверные попадания и совместимость с SL-AC. Во время использования была зафиксирована ошибка **SL-AC Violation**; обход античита в проект не входит.
-
-## Привязка к версии игры
+## Версия игры и ограничения
 
 Игровые поля и адреса привязаны к `GameAssembly.dll` с SHA-256:
 
@@ -95,19 +76,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\internal\Build.ps1
 4fb771399fcb2211365eeeaeea0efd4d22761e679901cb2b96d37251b49effba
 ```
 
-При несовпадении хеша модуль отключает получение игровых данных. После обновления игры требуется обновить профиль и проверить ABI; отключение проверки хеша не заменяет обновление адресов.
+При несовпадении хеша сбор игровых данных отключается. После обновления игры требуется обновить профиль и проверить ABI.
 
-## Структура и зависимости
+Сборка не подтверждает работоспособность каждой функции на сервере. Регистрация попаданий pSilent отдельно не подтверждена. Во время использования зафиксирована ошибка **SL-AC Violation**; обход античита в проект не входит.
 
-| Путь | Назначение |
-| --- | --- |
-| `internal/src/` | DLL, DX11 runtime, игровые данные и функции, C++-самопроверки |
-| `internal/gui/` | Страницы меню, виджеты, анимации, бинды и конфиги |
-| `internal/assets/` | Встраиваемые шрифты, изображения и модели |
-| `internal/imgui/` | Dear ImGui и DX11/Win32 backends |
-| `internal/hooks/minhook/` | MinHook |
-| `internal/Build-Portable.ps1` | Сборка LLVM-MinGW без Python и CMake |
-| `internal/Build.ps1`, `internal/CMakeLists.txt` | Сборка Visual Studio / CMake |
-| `docs/ARCHITECTURE.md` | Карта компонентов и потоков |
-
-Лицензии и происхождение сторонних ресурсов: [`THIRD_PARTY.md`](THIRD_PARTY.md). Папки сборок, локальные инструменты, архивы, логи и дампы исключены через `.gitignore`.
+Лицензии и происхождение сторонних ресурсов: [THIRD_PARTY.md](THIRD_PARTY.md).

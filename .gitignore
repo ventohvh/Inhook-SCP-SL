@@ -34,3 +34,7 @@ Thumbs.db
 Desktop.ini
 __pycache__/
 *.pyc
+
+# Internal-only release and intermediate cache
+/.build/
+/dist/
